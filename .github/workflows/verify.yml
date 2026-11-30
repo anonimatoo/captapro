@@ -1,0 +1,41 @@
+name: Verificação
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Instalar e testar backend
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+          python -m ruff check app tests
+          python -m pytest -q
+          python -m pip_audit -r requirements.txt
+      - name: Compilar e auditar frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npm audit --audit-level=high
+      - name: Teste de navegador
+        if: runner.os == 'Linux'
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
