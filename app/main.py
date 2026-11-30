@@ -22,7 +22,7 @@ from .db import connect, migrate
 from .pages import import_page
 from .training import train as train_model
 from .jobs import create as create_schedule, event as job_event, run_due
-from .listings import CATEGORIES, STAGES, VIEW, filters, import_csv, normalize
+from .listings import CATEGORIES, DUPLICATE_IDS, STAGES, VIEW, filters, import_csv, normalize
 
 
 @asynccontextmanager
@@ -225,8 +225,8 @@ def training(db=Depends(authenticated)):
 def selection(q: str = "", state: str = "", city: str = "", neighborhood: str = "", kind: str = "",
               purpose: str = "", category: str = "", favorite: bool = False, reduction: bool = False,
               portfolio: bool = False, minimum: int = Query(0, ge=0), maximum: int = Query(0, ge=0),
-              days: int = Query(0, ge=0, le=3650)):
-    return filters(q, state, city, neighborhood, kind, purpose, category, favorite, reduction, portfolio, minimum, maximum, days)
+              days: int = Query(0, ge=0, le=3650), duplicates: bool = False):
+    return filters(q, state, city, neighborhood, kind, purpose, category, favorite, reduction, portfolio, minimum, maximum, days, duplicates)
 
 
 @app.get("/api/listings")
@@ -248,6 +248,7 @@ def dashboard(db=Depends(authenticated)):
     return {
         "cities": [dict(row) for row in by_city], "days": [dict(row) for row in by_day],
         "counts": {row["effective"]: row["total"] for row in counts}, "options": options,
+        "duplicates": db.execute(f"SELECT count(*) FROM ({DUPLICATE_IDS})").fetchone()[0],
         "reductions": db.execute("SELECT count(DISTINCT listing) FROM prices WHERE current<previous").fetchone()[0],
         "today": db.execute("SELECT count(*) FROM listings WHERE created>=datetime('now','-1 day')").fetchone()[0],
         "latest": db.execute("SELECT max(created) FROM imports").fetchone()[0],

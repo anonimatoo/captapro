@@ -184,3 +184,11 @@ def test_training_requires_reviewed_examples_and_records_metrics(client):
     report = client.get("/api/training").json()
     assert report["train"] + report["validation"] + report["test"] == 24
     assert sum(map(sum, report["matrix"])) == report["test"]
+
+
+def test_duplicate_candidates_leave_original_listings_intact(client):
+    sign_in(client)
+    upload(client, HEADER + ROW + ROW.replace(".test/a", ".test/b") + ROW.replace(".test/a", ".test/c").replace("Itararé", "Centro"))
+    assert client.get("/api/dashboard").json()["duplicates"] == 2
+    assert client.get("/api/listings?duplicates=true").json()["total"] == 2
+    assert client.get("/api/listings").json()["total"] == 3

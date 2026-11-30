@@ -98,7 +98,7 @@ def import_csv(db, content, source, permission):
 
 
 def filters(q="", state="", city="", neighborhood="", kind="", purpose="", category="", favorite=False,
-            reduction=False, portfolio=False, minimum=0, maximum=0, days=0):
+            reduction=False, portfolio=False, minimum=0, maximum=0, days=0, duplicates=False):
     clauses, values = [], []
     for key, value in (("state", state), ("city", city), ("neighborhood", neighborhood),
                        ("kind", kind), ("purpose", purpose)):
@@ -122,6 +122,8 @@ def filters(q="", state="", city="", neighborhood="", kind="", purpose="", categ
         clauses.append("EXISTS (SELECT 1 FROM prices WHERE listing=data.id AND current<previous)")
     if portfolio:
         clauses.append("stage<>''")
+    if duplicates:
+        clauses.append("id IN (" + DUPLICATE_IDS + ")")
     if minimum:
         clauses.append("price>=?")
         values.append(minimum)
@@ -138,3 +140,20 @@ VIEW = """WITH data AS (
  SELECT listings.*, COALESCE((SELECT category FROM reviews WHERE listing=listings.id ORDER BY id DESC LIMIT 1), listings.category) AS effective
  FROM listings
 ) """
+
+
+DUPLICATE_IDS = """
+WITH signatures AS (
+    SELECT id, state, capta_normalize(city) AS city_key,
+        capta_normalize(neighborhood) AS neighborhood_key,
+        capta_normalize(title) AS title_key, capta_normalize(kind) AS kind_key,
+        capta_normalize(purpose) AS purpose_key, price
+    FROM listings WHERE neighborhood<>'' AND price>0
+), groups AS (
+    SELECT state, city_key, neighborhood_key, title_key, kind_key, purpose_key, price
+    FROM signatures GROUP BY state, city_key, neighborhood_key, title_key, kind_key, purpose_key, price
+    HAVING count(*) > 1
+)
+SELECT id FROM signatures JOIN groups USING
+    (state, city_key, neighborhood_key, title_key, kind_key, purpose_key, price)
+"""

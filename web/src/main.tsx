@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Activity, ArrowDown, ArrowRight, Building2, ChartNoAxesColumn, CircleHelp, Crosshair,
-  Database, FileDown, Gem, House, LayoutList, LogOut, MapPin, Menu, Plus, Search,
+  Copy, Database, FileDown, Gem, House, LayoutList, LogOut, MapPin, Menu, Plus, Search,
   Settings, ShieldCheck, Star, UploadCloud, Users, X,
 } from 'lucide-react';
 import './style.css';
@@ -20,7 +20,7 @@ type Dashboard = {
   cities: { city: string; state: string; total: number }[];
   days: { day: string; total: number }[];
   counts: Record<string, number>; options: Record<string, string[]>;
-  reductions: number; today: number; latest: string | null;
+  reductions: number; duplicates: number; today: number; latest: string | null;
 };
 type ImportRun = { id: number; source: string; permission: string; inserted: number; updated: number; created: string };
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -33,13 +33,13 @@ const categories: Record<string, string> = {
 };
 const menu = [
   ['Início', House], ['Captação', Crosshair], ['Proprietários', Users], ['Anúncios', LayoutList],
-  ['Oportunidades', Gem], ['Favoritos', Star], ['Carteira', Building2],
+  ['Duplicados', Copy], ['Oportunidades', Gem], ['Favoritos', Star], ['Carteira', Building2],
   ['Agendamentos', Activity], ['Treinamento', ShieldCheck], ['Mapa', MapPin], ['Relatórios', ChartNoAxesColumn], ['Configurações', Settings],
 ] as const;
 type Page = typeof menu[number][0];
 const defaults: Partial<Record<Page, Filters>> = {
   Proprietários: { category: 'owners' }, Oportunidades: { category: 'owners', days: '1' },
-  Favoritos: { favorite: 'true' }, Carteira: { portfolio: 'true' },
+  Duplicados: { duplicates: 'true' }, Favoritos: { favorite: 'true' }, Carteira: { portfolio: 'true' },
 };
 const colors = ['#27b9fd', '#22ded5', '#8d7bf9', '#56e99a', '#9eafc8'];
 
@@ -243,6 +243,7 @@ function App() {
             <label>Preço máximo (R$)<input type="number" min="0" value={filters.maximum ? Number(filters.maximum) / 100 : ''} onChange={event => filter('maximum', String(Math.round(Number(event.target.value) * 100)))}/></label>
             <label className="checkbox"><input type="checkbox" checked={filters.reduction === 'true'} onChange={event => filter('reduction', String(event.target.checked))}/>Redução de preço</label>
           </div>}
+          {page === 'Duplicados' && <p className="muted">A lista reúne anúncios de URLs distintas com mesmo título, tipo, finalidade, localidade e preço. Confira as fichas antes de concluir que se trata do mesmo imóvel.</p>}
           {page === 'Relatórios' && <section className="panel exports"><h2><FileDown size={20}/>Exportar seleção</h2><p>Os arquivos incluem os imóveis que correspondem aos filtros atuais.</p><div>{['csv', 'xlsx', 'pdf', 'json'].map(format => <a key={format} className="secondary" href={`/api/export/${format}?${params}`}>{format.toUpperCase()}</a>)}</div></section>}
           <section className="panel results">
             <div className="section-title"><h2><Gem size={23}/>{home ? 'Anúncios recentes' : 'Resultados'}</h2>
@@ -310,6 +311,7 @@ function App() {
         </section>
         <section className="panel chart"><h2><Activity size={19}/>Captações da semana</h2><Timeline days={dashboard?.days || []}/></section>
         <section className="panel system"><h2><ShieldCheck size={19}/>Inteligência do sistema</h2>
+          <button onClick={() => go('Duplicados')}><Copy size={19}/> Possíveis duplicados <b>{dashboard?.duplicates || 0}</b></button>
           <button onClick={() => go('Anúncios', { reduction: 'true' })}><ArrowDown size={19}/> Reduções de preço <b>{dashboard?.reductions || 0}</b></button>
           <button onClick={() => go('Anúncios', { category: 'AGUARDANDO_REVISAO' })}><CircleHelp size={19}/> Aguardando revisão <b>{dashboard?.counts.AGUARDANDO_REVISAO || 0}</b></button>
           <button onClick={() => go('Anúncios', { days: '1' })}><Plus size={19}/> Novos anúncios <b>{dashboard?.today || 0}</b></button>
