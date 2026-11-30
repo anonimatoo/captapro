@@ -7,12 +7,16 @@ if (-not (Test-Path $CaptaPython)) {
     $Python = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($Python) { Invoke-CaptaCommand $Python.Source @('-3.12', '-m', 'venv', '.venv') }
     else {
-        Invoke-CaptaCommand 'python.exe' @('-c', 'import sys; assert sys.version_info[:2] == (3,12), "Instale Python 3.12."')
+        Invoke-CaptaCommand 'python.exe' @('-c', 'import sys; assert sys.version_info[:2] == (3,12)')
         Invoke-CaptaCommand 'python.exe' @('-m', 'venv', '.venv')
     }
 }
-Invoke-CaptaCommand $CaptaPython @('-c', 'import sys; assert sys.version_info[:2] == (3,12), "Use Python 3.12."')
-Invoke-CaptaCommand 'node.exe' @('-e', 'const [a,b] = process.versions.node.split(".").map(Number); if (a < 22 || (a === 22 && b < 12)) process.exit(1)')
+Invoke-CaptaCommand $CaptaPython @('-c', 'import sys; assert sys.version_info[:2] == (3,12)')
+$Node = Get-Command node.exe
+$NodeVersion = & $Node.Source --version
+if ($LASTEXITCODE -ne 0 -or [version]($NodeVersion.TrimStart('v')) -lt [version]'22.12') {
+    throw 'Instale Node.js 22.12 ou posterior.'
+}
 Invoke-CaptaCommand $CaptaPython @('-m', 'pip', 'install', '-r', 'requirements.txt')
 Push-Location web
 try {

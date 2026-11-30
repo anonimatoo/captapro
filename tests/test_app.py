@@ -54,7 +54,7 @@ def test_import_search_dashboard_and_history(client):
     sign_in(client)
     assert upload(client, HEADER + ROW).json() == {"inserted": 1, "updated": 0}
     assert upload(client, HEADER + ROW.replace("#origem", "#outra").replace("500000", "470000")).json() == {"inserted": 0, "updated": 1}
-    data = client.get("/api/listings", params={"q": "sao vicente", "state": "SP", "reduction": True}).json()
+    data = client.get("/api/listings", params={"q": "sao vicente, itarare", "state": "SP", "reduction": True}).json()
     assert data["total"] == 1
     item = data["items"][0]
     assert item["effective"] == "PROPRIETARIO_DECLARADO"

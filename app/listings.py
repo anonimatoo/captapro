@@ -112,9 +112,10 @@ def filters(q="", state="", city="", neighborhood="", kind="", purpose="", categ
     elif category:
         clauses.append("effective=?")
         values.append(category)
-    if q:
-        clauses.append("instr(capta_normalize(title || ' ' || city || ' ' || neighborhood), ?) > 0")
-        values.append(normalize(q))
+    for term in (value.strip() for value in q.split(",", 9)):
+        if term:
+            clauses.append("instr(capta_normalize(title || ' ' || city || ' ' || neighborhood), ?) > 0")
+            values.append(normalize(term))
     if favorite:
         clauses.append("favorite=1")
     if reduction:

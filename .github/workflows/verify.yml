@@ -39,3 +39,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
+      - name: Instalação e backup PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\INSTALL.ps1
+          .\BACKUP.ps1
