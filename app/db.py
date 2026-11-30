@@ -30,6 +30,23 @@ CREATE TABLE admin (id INTEGER PRIMARY KEY CHECK(id = 1), password TEXT NOT NULL
 CREATE TABLE sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 CREATE INDEX geography ON listings(state, city, neighborhood);
 CREATE INDEX price_history ON prices(listing, created);
+""", """
+ALTER TABLE reviews ADD COLUMN identity_evidence TEXT NOT NULL DEFAULT '';
+ALTER TABLE reviews ADD COLUMN title_evidence TEXT NOT NULL DEFAULT '';
+""", """
+CREATE TABLE schedules (
+ id INTEGER PRIMARY KEY, filename TEXT NOT NULL, source TEXT NOT NULL, permission TEXT NOT NULL,
+ interval INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'active', due INTEGER NOT NULL,
+ checksum TEXT NOT NULL DEFAULT '', last_result TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE job_events (
+ id INTEGER PRIMARY KEY, job INTEGER NOT NULL REFERENCES schedules(id),
+ message TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+""", """
+CREATE TABLE training_reports (
+ id INTEGER PRIMARY KEY, report TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """]
 
 
@@ -40,7 +57,7 @@ def path():
 @contextmanager
 def connect():
     path().parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path(), timeout=10)
+    db = sqlite3.connect(path(), timeout=10, check_same_thread=False)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     try:

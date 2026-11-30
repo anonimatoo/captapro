@@ -118,7 +118,7 @@ def filters(q="", state="", city="", neighborhood="", kind="", purpose="", categ
     if favorite:
         clauses.append("favorite=1")
     if reduction:
-        clauses.append("EXISTS (SELECT 1 FROM prices WHERE listing=listings.id AND current<previous)")
+        clauses.append("EXISTS (SELECT 1 FROM prices WHERE listing=data.id AND current<previous)")
     if portfolio:
         clauses.append("stage<>''")
     if minimum:

@@ -6,3 +6,6 @@ dist/
 data/
 .env
 *.pyc
+test-results/
+playwright-report/
+.ruff_cache/
